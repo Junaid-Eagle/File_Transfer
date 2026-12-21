@@ -5,11 +5,35 @@ import smtplib
 import ssl
 import threading
 import tkinter as tk
+import sys
 from email.message import EmailMessage
 from tkinter import filedialog, messagebox, ttk
 
 
-CONFIG_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "config.json")
+def get_config_path() -> str:
+    app_data = os.environ.get("APPDATA")
+    if app_data:
+        config_dir = os.path.join(app_data, "PDFEmailSender")
+        os.makedirs(config_dir, exist_ok=True)
+        config_path = os.path.join(config_dir, "config.json")
+        if not os.path.isfile(config_path):
+            template_path = os.path.join(
+                getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__))),
+                "config.json",
+            )
+            if os.path.isfile(template_path):
+                try:
+                    with open(template_path, "r", encoding="utf-8") as source:
+                        template = json.load(source)
+                    with open(config_path, "w", encoding="utf-8") as destination:
+                        json.dump(template, destination, indent=4)
+                except (OSError, json.JSONDecodeError):
+                    pass
+        return config_path
+    return os.path.join(os.path.dirname(os.path.abspath(__file__)), "config.json")
+
+
+CONFIG_PATH = get_config_path()
 
 
 class PDFEmailApp(tk.Tk):
